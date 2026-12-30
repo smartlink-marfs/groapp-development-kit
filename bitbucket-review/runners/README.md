@@ -1,6 +1,6 @@
 # Runner adapters
 
-Adapter menjelaskan **cara harness memuat dan menjalankan** [PROTOCOL.md](../PROTOCOL.md). Adapter tidak mengubah aturan. Jika ada konflik, `PROTOCOL.md` yang menang.
+Adapter menjelaskan **cara harness memuat dan menjalankan** [bitbucket-review/PROTOCOL.md](../PROTOCOL.md). Adapter tidak mengubah aturan. Jika ada konflik, `bitbucket-review/PROTOCOL.md` yang menang.
 
 | Harness | File | Status |
 |---|---|---|

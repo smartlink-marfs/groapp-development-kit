@@ -2,7 +2,7 @@
 
 Panduan pemasangan untuk rekan yang ingin memakai kit `bitbucket-review` dari harness apa pun. Urutannya: prasyarat, pemasangan sesuai harness, lalu smoke test.
 
-Aturan lengkap ada di [PROTOCOL.md](PROTOCOL.md). Dokumen ini hanya menjelaskan cara menyiapkan harness supaya membaca dan mengikuti protokol itu.
+Aturan lengkap ada di [bitbucket-review/PROTOCOL.md](bitbucket-review/PROTOCOL.md). Dokumen ini hanya menjelaskan cara menyiapkan harness supaya membaca dan mengikuti protokol itu.
 
 ## 1. Prasyarat
 
@@ -30,7 +30,7 @@ Jika hasilnya `missing`, perbaiki dulu sebelum lanjut.
 
 ## 2. Pemasangan per harness
 
-Pilih salah satu sesuai harness Anda. Setiap harness harus membaca `PROTOCOL.md` sebelum menerima URL PR.
+Pilih salah satu sesuai harness Anda. Setiap harness harus membaca `bitbucket-review/PROTOCOL.md` sebelum menerima URL PR.
 
 ### A. Claude Code
 
@@ -48,7 +48,7 @@ Baca bitbucket-review/PROTOCOL.md dan ikuti aturannya. Gunakan agent bb-pr-revie
 Review komentar PR ini: <URL PR>
 ```
 
-Jika agent `bb-pr-reviewer` belum terpasang, Claude Code tetap bisa menjalankan protokol langsung dari `PROTOCOL.md`, tanpa subagent.
+Jika agent `bb-pr-reviewer` belum terpasang, Claude Code tetap bisa menjalankan protokol langsung dari `bitbucket-review/PROTOCOL.md`, tanpa subagent.
 
 ### B. Codex
 
@@ -68,7 +68,7 @@ Mulai sesi Codex di root repo, lalu berikan prompt:
 Review komentar Bitbucket PR ini: <URL PR>
 ```
 
-Codex akan membaca `AGENTS.md`, lalu mengikuti `PROTOCOL.md`. Pemetaan langkah ada di [runners/codex.md](runners/codex.md).
+Codex akan membaca `AGENTS.md`, lalu mengikuti `bitbucket-review/PROTOCOL.md`. Pemetaan langkah ada di [runners/codex.md](runners/codex.md).
 
 ### C. Harness lain (generic)
 

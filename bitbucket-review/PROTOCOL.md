@@ -76,7 +76,7 @@ Status alur minimal: `TRIAGED → FIXING → VERIFYING → READY_TO_PUBLISH → 
 
 ## 7. Laporan
 
-- Satu file Markdown per PR di `reports/bitbucket-pr-review/`, dinamai dari repo, nomor PR, dan tanggal. Format ada di `templates/report-template.md`.
+- Satu file Markdown per PR di `reports/bitbucket-pr-review/`, dinamai dari repo, nomor PR, dan tanggal. Format ada di `bitbucket-review/templates/report-template.md`.
 - Tahap lanjutan (fix, reply, resolve) **memperbarui laporan yang sama**. Jangan membuat file per fase dan jangan menimpa laporan lain.
 - Laporan hanya memuat komentar unresolved yang dianalisis.
 - Isi per temuan: ID komentar stabil, `content.raw` verbatim (dalam blockquote atau fenced block), verdict, severity/effort, bukti singkat, fix/klarifikasi, status fix, `path:Lx-Ly` terkini, status reply/resolve.
@@ -100,7 +100,7 @@ Endpoint yang diverifikasi:
 
 Alur:
 
-1. Susun reply **saat publish** dari data laporan (verdict, assessment/suggested fix, `path:Lx-Ly`, hasil test dari output verifikasi), sesuai `templates/reply-templates.md` persis (nama dan urutan section). Tanpa commit hash. Seluruh teks reply berbahasa Indonesia; identifier, path, dan status tetap apa adanya.
+1. Susun reply **saat publish** dari data laporan (verdict, assessment/suggested fix, `path:Lx-Ly`, hasil test dari output verifikasi), sesuai `bitbucket-review/templates/reply-templates.md` persis (nama dan urutan section). Tanpa commit hash. Seluruh teks reply berbahasa Indonesia; identifier, path, dan status tetap apa adanya.
 2. Tampilkan preview eksplisit: URL PR, comment ID, teks reply verbatim, dan thread yang akan di-resolve.
 3. Minta persetujuan untuk preview itu pada run ini. Tanpa persetujuan, tampilkan preview lalu berhenti.
 4. Kirim hanya aksi yang disetujui.

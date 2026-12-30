@@ -4,7 +4,7 @@ Pakai adapter ini untuk harness apa pun yang bisa membaca file dan menjalankan s
 
 ## Langkah
 
-1. **Baca aturan.** Buka `bitbucket-review/PROTOCOL.md`, lalu `templates/report-template.md` dan `templates/reply-templates.md`.
+1. **Baca aturan.** Buka `bitbucket-review/PROTOCOL.md`, lalu `bitbucket-review/templates/report-template.md` dan `bitbucket-review/templates/reply-templates.md`.
 2. **Validasi input.** URL harus HTTPS `bitbucket.org` dengan path `/workspace/repo/pull-requests/id`. Tanpa URL, minta URL lalu berhenti.
 3. **Cek env.** Pastikan `BITBUCKET_EMAIL` dan `BITBUCKET_API_TOKEN` ada dan tidak kosong. Jangan mencetak nilainya:
    ```bash

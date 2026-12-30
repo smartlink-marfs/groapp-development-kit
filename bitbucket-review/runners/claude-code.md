@@ -1,6 +1,6 @@
 # Runner adapter: Claude Code
 
-Claude Code memuat protokol lewat command dan agent. Aturan tetap di `PROTOCOL.md`.
+Claude Code memuat protokol lewat command dan agent. Aturan tetap di `bitbucket-review/PROTOCOL.md`.
 
 ## Komponen yang dipakai
 
@@ -8,10 +8,10 @@ Claude Code memuat protokol lewat command dan agent. Aturan tetap di `PROTOCOL.m
 |---|---|---|
 | Command `/pr-review` | `~/.claude/commands/pr-review.md` | Entry point. Meneruskan URL dan filter ke orchestrator. |
 | Orchestrator `sc-orchv2` | `~/.claude/agents/sc-orch-v2.md`, mode `PR_REVIEW_FEEDBACK` | Mengatur checkpoint, fix, verifikasi, dan persetujuan. |
-| Reviewer `bb-pr-reviewer` | `agents/bitbucket-pr-reviewer.md` (kit ini) | Retrieval, assessment, laporan, dan reply/resolve yang disetujui. Pasang ke `~/.claude/agents/` (lihat bagian Pemasangan). |
-| Template reply | `templates/reply-templates.md` (kit ini) | Format reply per verdict. |
+| Reviewer `bb-pr-reviewer` | `bitbucket-review/agents/bitbucket-pr-reviewer.md` (kit ini) | Retrieval, assessment, laporan, dan reply/resolve yang disetujui. Pasang ke `~/.claude/agents/` (lihat bagian Pemasangan). |
+| Template reply | `bitbucket-review/templates/reply-templates.md` (kit ini) | Format reply per verdict. |
 
-Agent dan command di atas adalah salinan Claude-spesifik. Bila aturan di `PROTOCOL.md` berubah, perbarui agent/command agar tetap sesuai.
+Agent dan command di atas adalah salinan Claude-spesifik. Bila aturan di `bitbucket-review/PROTOCOL.md` berubah, perbarui agent/command agar tetap sesuai.
 
 ## Pemasangan
 
@@ -41,5 +41,5 @@ Alur yang diharapkan:
 
 ## Catatan kepatuhan
 
-- Command dan agent tidak boleh menjadi sumber aturan baru. Jika ada aturan yang hanya tertulis di sana, pindahkan ke `PROTOCOL.md`.
+- Command dan agent tidak boleh menjadi sumber aturan baru. Jika ada aturan yang hanya tertulis di sana, pindahkan ke `bitbucket-review/PROTOCOL.md`.
 - Agent `bb-pr-reviewer` menulis cache ke `.claude/knowledge/bb-pr-reviewer-cache.md`. Itu opsional sesuai bagian 9 protokol.

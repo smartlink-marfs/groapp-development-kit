@@ -14,6 +14,8 @@ groapp-development-kit/
 │   ├── agents/                ← opsional, hanya percepatan
 │   └── runners/               ← pemetaan per harness
 ├── jk-usage/                  ← capability: token usage JK Work
+├── api-design/                ← capability: register, ERD, DDL, OpenAPI
+├── api-tasks/                 ← capability: breakdown task implementasi API
 ├── docs/                      ← bahan keputusan desain
 └── AGENTS.md, CLAUDE.md
 ```
@@ -32,6 +34,8 @@ Rencana lengkap (folder `shared/`, `skills/`, dan `scripts/install.sh`) ada di [
 |---|---|---|---|
 | Bitbucket PR review | [bitbucket-review/PROTOCOL.md](bitbucket-review/PROTOCOL.md) | [bitbucket-review/runners/](bitbucket-review/runners/README.md) | protokol siap; skill belum dibuat |
 | Token usage JK Work | [jk-usage/](jk-usage/README.md) | [jk-usage/runners/](jk-usage/runners/README.md) | siap |
+| API design (register, ERD, DDL, OpenAPI) | [api-design/PROTOCOL.md](api-design/PROTOCOL.md) | [api-design/runners/](api-design/runners/README.md) | skill dan adapter ditulis; belum diuji end-to-end; poin terbuka di PROTOCOL |
+| API tasks (breakdown task implementasi) | [api-tasks/PROTOCOL.md](api-tasks/PROTOCOL.md) | [api-tasks/runners/](api-tasks/runners/README.md) | skill dan adapter ditulis; belum diuji end-to-end; poin terbuka di PROTOCOL |
 
 ## Memelihara kit
 

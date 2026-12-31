@@ -10,17 +10,23 @@ Skill dijalankan di sesi utama. Gate G1 dan G2 adalah dialog langsung dengan use
 
 ## Memuat agent (percepatan, opsional)
 
-Salin `api-design/agents/*.md` ke `.claude/agents/`. Agent punya frontmatter `name`, `description`, dan `tools`, sehingga Claude Code bisa mengenalinya. Agent yang tersedia: `design-intake`, `openapi-writer`, `devil-advocate`. Agent dipanggil untuk pekerjaan yang butuh konteks terisolasi atau paralel. Penulisan ERD dan DDL tidak memakai agent.
+Salin `api-design/agents/*.md` ke `.claude/agents/`. Agent punya frontmatter `name`, `description`, dan `tools`, sehingga Claude Code bisa mengenalinya. Agent yang tersedia:
+- `design-orch`: orchestrator. Dijalankan sebagai agen sesi utama (`claude --agent design-orch` atau dipilih dari daftar agen), karena butuh dialog di G1 dan G2.
+- `design-intake`, `erd-writer`, `openapi-writer`, `devil-advocate`: subagen yang dipanggil `design-orch`.
+
+DDL tidak memakai agen. Skill `ddl-generation` dijalankan di sesi utama.
 
 ## Urutan yang disarankan
 
-1. Sesi utama memuat skill dan membaca `PROTOCOL.md`.
-2. Panggil `design-intake` (agent) untuk membuat register dari PRD.
-3. Tampilkan Q di sesi utama untuk G1.
-4. Jalankan `erd-physical-design` di sesi utama, lalu `openapi-authoring` per kelompok (agent `openapi-writer` bila paralel).
-5. Jalankan mekanis, lalu `devil-advocate` (agent) untuk penilaian.
-6. Tampilkan paket G2 di sesi utama.
-7. Setelah G2: `ddl-generation`, lalu `task-breakdown` untuk fase api-tasks.
+1. Sesi utama menjalankan agen `design-orch` untuk satu epic, dengan input `epic`, `prd_path`, `svc`, dan `kit_path`.
+2. `design-orch` menjalankan Preflight, lalu `design-intake` (subagen) membuat register.
+3. G1: `design-orch` menampilkan Q di sesi utama. Jawabanmu ditulis ke register lewat `design-intake` mode revisi.
+4. Setelah G1 (tanpa berhenti): `erd-writer` (subagen), cek mekanis ERD, lalu `openapi-writer` mode file (subagen, serial).
+5. Verifikasi: cek mekanis OpenAPI, lalu `devil-advocate` (subagen).
+6. G2: `design-orch` menampilkan paket review di sesi utama.
+7. Setelah G2: `ddl-generation` di sesi utama, lalu `task-breakdown` untuk fase api-tasks.
+
+Mode fragmen (PROTOCOL bagian 3a) memakai `openapi-writer` mode fragmen secara paralel. Mode default tidak memakainya.
 
 ## Catatan
 

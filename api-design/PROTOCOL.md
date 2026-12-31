@@ -22,14 +22,22 @@ Draf (belum disetujui):
 | 0 | Preflight | `status.md`, folder `_work/` | — |
 | 1 | Intake | `register.md` + `register-{fitur}.md` | — |
 | G1 | Jawab Q | Jawaban Q tertulis di `register.md` (satu file) | User menjawab semua Q blocking |
-| 2 | ERD + OpenAPI | File ERD, master `.mmd`, file OpenAPI (satu file, atau fragmen bila mode fragmen dipilih) | — (dikerjakan sebelum G2) |
+| 2a | ERD | File ERD, master `.mmd` (subagen, skill `erd-physical-design`) | — |
+| 2b | Cek mekanis ERD | `_work/verify/erd-mechanical.md` | — (gagal = ERD diperbaiki sebelum lanjut) |
+| 2c | OpenAPI | File OpenAPI satu file per epic (subagen, skill `openapi-authoring`, dibaca dari ERD di disk) | — |
 | 3 | Verifikasi | `mechanical.md`, `devil-advocate.md` | — |
 | G2 | Review ERD + OpenAPI bersama | Satu paket review | User menyetujui ERD dan kontrak sekaligus, kontrak dibekukan |
 | 4 | DDL | SQL migration dari ERD yang sudah beku | — |
 
 Dasar keputusan: ERD dan OpenAPI direview bersama supaya perubahan ERD tidak tertahan di gate OpenAPI setelah kontrak ditulis. Pertanyaan (Q) ditampung dalam satu file (`register.md`), bukan file terpisah.
 
-Terbuka: DDL ditempatkan setelah G2 (dari ERD beku). Konfirmasi atau pindahkan sebelum G2.
+Alur fase 2 berjalan tanpa berhenti di antara 2a, 2b, dan 2c. Kontrol manusia hanya di G2. Akibatnya:
+- ERD selesai dan lolos cek mekanis sebelum OpenAPI dimulai. OpenAPI tidak pernah ditulis di atas ERD yang rusak.
+- OpenAPI dikerjakan serial setelah ERD, karena membaca ERD dari disk. Paralel hanya dipakai untuk mode fragmen (bagian 3a).
+- Setiap tahap (ERD, OpenAPI) dijalankan sebagai subagen dengan konteks segar. Orkestrator hanya menyimpan path dan verdict, tidak isi ERD atau OpenAPI.
+- Jika OpenAPI menemukan celah ERD, ERD diperbarui lalu cek mekanis ERD dijalankan ulang sebelum OpenAPI melanjutkan bagian itu.
+
+DDL ditempatkan setelah G2 (dari ERD beku).
 
 ## 3. Artefak dan lokasi
 
@@ -49,7 +57,7 @@ Aturan:
 
 ## 3a. Mode penulisan OpenAPI
 
-Default: **satu file per epic**, ditulis bertahap per kelompok endpoint dengan Edit ke `docs/openapi/{epic}.openapi.yaml`. Tidak perlu fragmen dan tidak perlu merge.
+Default: **satu file per epic**, ditulis serial oleh satu subagen OpenAPI, bertahap per kelompok endpoint dengan Edit ke `docs/openapi/{epic}.openapi.yaml`. Subagen ini dimulai setelah ERD lolos cek mekanis (bagian 2b). Tidak perlu fragmen dan tidak perlu merge.
 
 Alasan default ini:
 - User mereview satu file gabungan di G2, bukan fragmen.
@@ -57,12 +65,12 @@ Alasan default ini:
 - Tidak butuh script penggabungan di jalur default.
 
 Mode **fragmen** dipakai hanya bila epic besar dan paralel benar-benar diperlukan:
-- Tiap kelompok ditulis ke `specs/{epic}/_work/oas-fragments/{kelompok}.yaml` oleh agent `openapi-writer` (paralel).
+- Tiap kelompok ditulis ke `specs/{epic}/_work/oas-fragments/{kelompok}.yaml` oleh agent `openapi-writer` (paralel), dengan mode fragmen yang sama.
 - Fragmen digabung dengan `tools/oas_assemble.py merge` menjadi `docs/openapi/{epic}.openapi.yaml`.
 - Setiap fragmen hanya boleh punya `tags`, `paths`, dan `components.schemas`. Parameter dan response bersama diambil dari header (`--header`), bukan didefinisikan di fragmen.
 - Nama schema diawali nama kelompok, supaya merge tidak bentrok. Bentrok tetap dideteksi dan menghentikan merge.
 
-Dalam kedua mode, file akhir diperiksa dengan `tools/oas_assemble.py check <file> --lint`, lalu di G2 hanya file gabungan yang direview.
+Dalam kedua mode, file akhir diperiksa dengan `tools/oas_assemble.py check <file> --lint` (memanggil `npx @redocly/cli lint`), lalu di G2 hanya file gabungan yang direview.
 
 Pemilihan mode dicatat di `status.md` pada fase 2.
 
@@ -96,7 +104,7 @@ Aturan:
 
 **Setelah G2:** perubahan kontrak adalah change request, lewat bagian 8.
 
-Posisi DDL (lihat bagian 10) masih terbuka: setelah G2 (dari ERD beku) atau sebelum G2 (ikut direview).
+DDL (bagian 10) dibuat setelah G2 dari ERD yang sudah beku.
 
 ## 6. Aturan kerja (konteks dan tulis)
 
@@ -105,7 +113,7 @@ Posisi DDL (lihat bagian 10) masih terbuka: setelah G2 (dari ERD beku) atau sebe
 - **Laporan subagent pendek** (sekitar 12 baris): path, angka, verdict. Analisa panjang ditulis ke file, lalu laporannya menunjuk ke file itu.
 - **Subagent baru untuk setiap tugas.** Tidak melanjutkan subagent lama lewat pesan.
 - **Tulis per bagian.** Dokumen besar ditulis bertahap per bagian, dengan maksimal sekitar 5–8k token per tulis.
-- **Paralel hanya untuk unit yang independen**, misalnya OpenAPI per kelompok endpoint, dan hanya bila mode fragmen dipilih. Tanpa team persisten.
+- **Paralel hanya untuk unit yang independen**, misalnya OpenAPI per kelompok endpoint, dan hanya bila mode fragmen dipilih. ERD dan OpenAPI tidak pernah paralel. Tanpa team persisten.
 - **Anjuran `/compact`** setelah G1 dan G2, karena semua state sudah ada di disk.
 
 ## 7. Eskalasi dan batas
@@ -137,12 +145,18 @@ Perubahan yang menyentuh data (field, rule, enum, endpoint) selalu dianggap chan
 
 Verifikasi dibagi dua:
 
+**Cek mekanis ERD (sebelum OpenAPI, bagian 2b):** dijalankan dengan `tools/oas_assemble.py` atau pemeriksa ERD, hasilnya ditulis ke `_work/verify/erd-mechanical.md`.
+- Dokumen ERD punya 10 seksi wajib (seksi 9 dan 10 opsional), dan Constraint List ada.
+- Setiap enum di Constraint List berbentuk `CHECK IN (...)` yang terbaca oleh parser.
+- Tidak ada kolom yang dirujuk Index Plan atau Constraint List tanpa ada di Data Dictionary.
+
 **Mekanis (tanpa penilaian):** dijalankan dengan skrip atau lint, hasilnya ditulis ke `_work/verify/mechanical.md`.
-- Lint OpenAPI tanpa error dan warning.
+- `redocly lint` berhasil parse (exit 0). Warning gaya tidak menghentikan proses. Belum ada standar penulisan lint; yang dinilai adalah kelengkapan dan ketepatan endpoint.
 - Tepat satu `paths:` dan satu `components:`; tidak ada `$ref` dangling; semua tag dideklarasikan.
 - Setiap ID PRD yang harus tercakup ada di register.
 - Setiap endpoint `E-n` non-delegated ada sebagai operation di OpenAPI, dan sebaliknya.
 - Setiap enum di OpenAPI sama persis dengan ERD, termasuk urutan nilai. Nilai diambil dari baris CHECK `IN (...)` di Constraint List ERD. Dicek dengan `tools/oas_assemble.py check --erd`. Format diatur di skill `erd-physical-design`.
+- **Enum tidak sesuai pada data lama:** tidak dibuat ketat. Ketidaksesuaian dilaporkan ke user sebagai informasi, lalu user yang memilih tindak lanjutnya.
 - Setiap kolom UNIQUE di ERD punya ID string duplicate di OpenAPI.
 - Suffix ID string valid (`.inline`, `.toast`, `.banner`, `.modal`), tidak ada duplikat.
 - Setiap response 2XX punya `examples` (plural); tidak ada `nullable: true`.
@@ -162,4 +176,4 @@ Aturan:
 - Output ditulis ke working tree submodule DDL. Tidak di-commit oleh kit.
 - Tidak ada eksekusi SQL ke database. Kit hanya menghasilkan file.
 
-**Terbuka:** apakah DDL direview di G2 bersama ERD dan OpenAPI, atau dibuat setelah G2.
+DDL dibuat **setelah G2**. Alasan: DDL adalah terjemahan langsung ERD ke query, tidak ada keputusan baru di sana, jadi tidak perlu direview bersama kontrak.

@@ -156,12 +156,15 @@ def resolve_local(doc: dict, ref: str) -> bool:
 def check(path: Path, lint: bool, fragment: bool = False, header: Path | None = None,
           erd: Path | None = None) -> list[str]:
     errors: list[str] = []
-    doc = load(path)
+    infos: list[str] = []
+    try:
+        doc = load(path)
+    except (yaml.YAMLError, ValueError) as exc:
+        return [f"file tidak bisa di-parse sebagai YAML: {exc}"]
     if erd:
         erd_errs, erd_infos = enum_report(erd, doc)
         errors.extend(erd_errs)
-        for info in erd_infos:
-            print(f"  i {info}")
+        infos.extend(erd_infos)
     if header:
         # ref ke parameter/response bersama ada di header, bukan di fragmen
         h = load(header)
@@ -216,7 +219,11 @@ def check(path: Path, lint: bool, fragment: bool = False, header: Path | None = 
                         errors.append(f"{where} {code} {mt_name}: 2XX tanpa `examples:`")
 
     if lint and not fragment:
-        errors.extend(run_lint(path))
+        lint_errs, lint_infos = run_lint(path)
+        errors.extend(lint_errs)
+        infos.extend(lint_infos)
+    for info in infos:
+        print(f"  i {info}")
     return errors
 
 
@@ -336,18 +343,71 @@ def enum_report(erd: Path, doc: dict) -> tuple[list[str], list[str]]:
     return errors, infos
 
 
-def run_lint(path: Path) -> list[str]:
-    exe = shutil.which("redocly")
+ERD_SECTIONS = [
+    "1. Entity Analysis",
+    "2. Adjustment Report",
+    "3. New Entity Specification",
+    "4. ERD Delta Diagram",
+    "5. Data Dictionary",
+    "6. Index Plan",
+    "7. Constraint List",
+    "8. Storage Decision",
+]
+ERD_OPTIONAL = ["9. StarRocks", "10. CDC"]
+
+
+def erd_check(erd: Path) -> tuple[list[str], list[str]]:
+    """Cek mekanis dokumen ERD delta (PROTOCOL bagian 9, cek ERD). Mengembalikan (errors, infos)."""
+    errors: list[str] = []
+    infos: list[str] = []
+    if not erd.is_file():
+        return [f"dokumen ERD tidak ada: {erd}"], infos
+
+    text = erd.read_text(encoding="utf-8")
+    headings = [h.strip() for h in re.findall(r"^##+\s+(.+)$", text, re.MULTILINE)]
+
+    for sec in ERD_SECTIONS:
+        if not any(h.startswith(sec) for h in headings):
+            errors.append(f"seksi wajib tidak ada atau judulnya berbeda: `{sec}` (tulis `N/A — alasan` bila tidak berlaku)")
+
+    for opt in ERD_OPTIONAL:
+        if any(h.startswith(opt) for h in headings):
+            infos.append(f"seksi opsional terisi: `{opt}`")
+
+    if "Constraint List" in text and not re.search(r"^\|\s*\S+\s*\|\s*CHECK\s*\|", text, re.MULTILINE | re.IGNORECASE):
+        infos.append("Constraint List tidak punya baris CHECK; wajar bila epic tidak punya enum")
+
+    enums = parse_erd_enums(erd)
+    infos.append(f"enum terbaca dari Constraint List: {len(enums)}")
+    for e in enums:
+        if len(e["values"]) != len(set(e["values"])):
+            errors.append(f"enum ERD `{e['name']}` punya nilai ganda: {e['values']}")
+
+    tables = re.findall(r"^\|\s*(\S+)\s*\|\s*CHECK", text, re.MULTILINE | re.IGNORECASE)
+    if not tables and re.search(r"IN\s*\(", text):
+        errors.append("ada `IN (...)` di dokumen tetapi tidak ada baris CHECK yang terbaca di Constraint List")
+    return errors, infos
+
+
+def run_lint(path: Path) -> tuple[list[str], list[str]]:
+    """Jalankan redocly lint. Mengembalikan (errors, infos).
+
+    Redocly keluar dengan kode non-zero juga untuk pelanggaran aturan (mis. no-empty-servers),
+    jadi kode keluar tidak dipakai. Hanya kegagalan parse yang dianggap error. Pelanggaran aturan
+    dicatat sebagai info, karena belum ada standar penulisan lint.
+    """
+    exe = shutil.which("npx")
     if not exe:
-        return ["redocly tidak ditemukan di PATH; lint dilewati"]
+        return ["npx tidak ditemukan di PATH; redocly lint tidak bisa dijalankan"], []
     res = subprocess.run(
-        [exe, "lint", str(path), "--format=stylish"],
+        [exe, "--yes", "@redocly/cli", "lint", str(path), "--format=stylish"],
         capture_output=True, text=True,
     )
-    if res.returncode != 0:
-        out = (res.stdout + res.stderr).strip().splitlines()
-        return ["redocly lint gagal:"] + out[-30:]
-    return []
+    out = (res.stdout + res.stderr)
+    if "Failed to parse" in out or "validated in" not in out:
+        return ["redocly tidak bisa mem-parse file:"] + out.strip().splitlines()[-20:], []
+    infos = [ln.strip() for ln in out.splitlines() if " error " in ln or " warning " in ln]
+    return [], [f"redocly: {ln}" for ln in infos]
 
 
 # ---------- main ----------
@@ -368,11 +428,22 @@ def main(argv: list[str]) -> int:
     c.add_argument("--header", type=Path, help="OAS acuan untuk memeriksa ref ke parameter/response bersama (dengan --fragment)")
     c.add_argument("--erd", type=Path, help="dokumen ERD (erd-output) untuk mencocokkan enum")
 
+    e = sub.add_parser("erd-check", help="cek mekanis dokumen ERD sebelum OpenAPI ditulis")
+    e.add_argument("file", type=Path)
+
     args = ap.parse_args(argv)
 
     if args.cmd == "merge":
         errs = merge(args.fragments, args.header, args.out)
         target = args.out
+    elif args.cmd == "erd-check":
+        if not args.file.exists():
+            print(f"file tidak ditemukan: {args.file}", file=sys.stderr)
+            return 2
+        errs, infos = erd_check(args.file)
+        for i in infos:
+            print(f"  i {i}")
+        target = args.file
     else:
         if not args.file.exists():
             print(f"file tidak ditemukan: {args.file}", file=sys.stderr)

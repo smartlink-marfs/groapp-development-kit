@@ -6,7 +6,7 @@ Script pemeriksaan mekanis untuk fase OpenAPI. Aturan ada di [PROTOCOL.md](../PR
 
 | File | Fungsi |
 |---|---|
-| `oas_assemble.py` | `merge` menggabungkan fragmen (mode fragmen). `check` memeriksa satu file kontrak. |
+| `oas_assemble.py` | `erd-check` memeriksa dokumen ERD sebelum OpenAPI ditulis. `merge` menggabungkan fragmen (mode fragmen). `check` memeriksa satu file kontrak. |
 | `test_oas_assemble.py` | Uji regresi untuk script di atas. |
 
 ## Setup
@@ -19,7 +19,7 @@ python3 -m venv .venv
 .venv/bin/pip install pyyaml
 ```
 
-Lint penuh memakai `redocly` (`npm i -g @redocly/cli`, atau `npx @redocly/cli`). Dipanggil lewat `check --lint`.
+Lint memakai `npx @redocly/cli` (tanpa instalasi global). Dipanggil lewat `check --lint`. Hanya kegagalan parse yang menggagalkan; pelanggaran aturan gaya dicetak sebagai info, karena belum ada standar penulisan lint.
 
 ## Perintah
 
@@ -31,6 +31,14 @@ Gabung fragmen (hanya mode fragmen):
   --header docs/openapi/{svc-acuan}.openapi.yaml \
   --out docs/openapi/{epic}.openapi.yaml
 ```
+
+Periksa dokumen ERD (sebelum OpenAPI, PROTOCOL bagian 2b):
+
+```
+.venv/bin/python oas_assemble.py erd-check migrations/erd-output/{epic}/{svc}.md
+```
+
+Memeriksa 8 seksi wajib dengan judul yang sama, seksi 9 dan 10 opsional, dan nilai duplikat di enum. Enum yang terbaca dicetak sebagai info.
 
 Periksa file lengkap (kedua mode, setelah file akhir jadi):
 
@@ -56,6 +64,12 @@ cd api-design/tools
 
 ## Yang diperiksa
 
+ERD (`erd-check`):
+- 8 seksi wajib ada dengan judul yang sama. Seksi 9 dan 10 opsional.
+- Enum CHECK di Constraint List tidak punya nilai ganda.
+- Ada `IN (...)` tapi tidak ada baris CHECK yang terbaca.
+
+OpenAPI (`check`):
 - Fragmen hanya boleh punya `tags`, `paths`, `components.schemas`.
 - Path dan schema tidak bentrok saat merge.
 - `$ref` lokal resolve. Ref ke parameter atau response bersama dicek terhadap `--header`.

@@ -158,5 +158,98 @@ class EnumErdTest(unittest.TestCase):
         self.assertTrue(any("tidak cocok dengan ERD mana pun" in i for i in infos))
 
 
+FULL_ERD = "\n".join(
+    [
+        "# Delta",
+        "## 1. Entity Analysis", "x",
+        "## 2. Adjustment Report", "x",
+        "## 3. New Entity Specification", "x",
+        "## 4. ERD Delta Diagram", "x",
+        "## 5. Data Dictionary", "x",
+        "## 6. Index Plan", "x",
+        "## 7. Constraint List", "",
+        "| Table | Constraint Type | Definition | Behavior |",
+        "|---|---|---|---|",
+        "| snapshots | CHECK | report_type IN ('TRIAL_BALANCE', 'PROFIT_LOSS') | Jenis laporan |",
+        "## 8. Storage Decision", "x",
+        "",
+    ]
+)
+
+
+class LintBehaviorTest(unittest.TestCase):
+    """Lint hanya menggagalkan saat parse gagal. Pelanggaran aturan gaya tidak."""
+
+    def setUp(self):
+        self._tmp = tempfile.TemporaryDirectory()
+        self.dir = Path(self._tmp.name)
+
+    def tearDown(self):
+        self._tmp.cleanup()
+
+    def test_unparseable_yaml_is_error_not_crash(self):
+        bad = self.dir / "bad.yaml"
+        bad.write_text("openapi: 3.1.0\npaths:\n  /a:\n    get: {\n", encoding="utf-8")
+        errs = oa.check(bad, lint=False)
+        self.assertTrue(any("tidak bisa di-parse" in e for e in errs))
+
+    def test_run_lint_style_only_is_not_error(self):
+        from unittest import mock
+        out = "validating x.yaml...\nx.yaml:\n  1:1  error    no-empty-servers  Servers must be present.\n\nx.yaml: validated in 10ms\n\n❌ Validation failed with 1 error.\n"
+        fake = mock.Mock(returncode=1, stdout=out, stderr="")
+        with mock.patch.object(oa.shutil, "which", return_value="/usr/bin/npx"), \
+             mock.patch.object(oa.subprocess, "run", return_value=fake):
+            errs, infos = oa.run_lint(self.dir / "x.yaml")
+        self.assertEqual(errs, [])
+        self.assertTrue(any("no-empty-servers" in i for i in infos))
+
+    def test_run_lint_parse_failure_is_error(self):
+        from unittest import mock
+        out = "Failed to parse API description at x.yaml:\n  - unexpected end of the stream\n"
+        fake = mock.Mock(returncode=1, stdout=out, stderr="")
+        with mock.patch.object(oa.shutil, "which", return_value="/usr/bin/npx"), \
+             mock.patch.object(oa.subprocess, "run", return_value=fake):
+            errs, _ = oa.run_lint(self.dir / "x.yaml")
+        self.assertTrue(any("tidak bisa mem-parse" in e for e in errs))
+
+
+class ErdCheckTest(unittest.TestCase):
+    def setUp(self):
+        self._tmp = tempfile.TemporaryDirectory()
+        self.path = Path(self._tmp.name) / "erd.md"
+
+    def tearDown(self):
+        self._tmp.cleanup()
+
+    def _write(self, text):
+        self.path.write_text(text, encoding="utf-8")
+
+    def test_full_document_passes(self):
+        self._write(FULL_ERD)
+        errs, infos = oa.erd_check(self.path)
+        self.assertEqual(errs, [])
+        self.assertTrue(any("enum terbaca dari Constraint List: 1" in i for i in infos))
+
+    def test_missing_section_is_error(self):
+        self._write(FULL_ERD.replace("## 5. Data Dictionary", "## 5. Dict"))
+        errs, _ = oa.erd_check(self.path)
+        self.assertTrue(any("5. Data Dictionary" in e for e in errs))
+
+    def test_optional_sections_are_not_required(self):
+        self._write(FULL_ERD)
+        errs, infos = oa.erd_check(self.path)
+        self.assertFalse(any("StarRocks" in e or "CDC" in e for e in errs))
+        self.assertFalse(any("StarRocks" in i for i in infos))
+
+    def test_duplicate_enum_value_is_error(self):
+        self._write(FULL_ERD.replace("'PROFIT_LOSS')", "'PROFIT_LOSS','PROFIT_LOSS')"))
+        errs, _ = oa.erd_check(self.path)
+        self.assertTrue(any("nilai ganda" in e for e in errs))
+
+    def test_missing_file_is_error(self):
+        errs, _ = oa.erd_check(Path(self._tmp.name) / "absen.md")
+        self.assertTrue(any("tidak ada" in e for e in errs))
+
+
 if __name__ == "__main__":
     unittest.main()
